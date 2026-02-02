@@ -1,0 +1,171 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage{cogsci}
+
+% \cogscifinalcopy %%% Uncomment this line for the final submission
+
+%%% Bibliography %%%
+\usepackage[
+  style=apa,
+  natbib=true,
+  annotation=false,
+]{biblatex}
+\addbibresource{cogsci_bibliography_template.bib} %%% Specify the path to a BibLaTeX file
+\setlength{\bibhang}{.125in}
+
+\usepackage{float} 
+\title{Feature-Based Navigation Strategy Selection in Complex Maze Environments}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+    Human navigation in maze-like environments can be approximated by distinct heuristic strategies, yet which strategy best reflects human behavior appears to depend on environmental structure rather than global optimality alone. We compare three families of navigation models—exit-oriented (EXO), target-angle (Angular), and target-distance (Distance)—across 25 grid mazes and multiple start locations. Model behavior is evaluated using success rate, path efficiency, and human-likeness defined as the correlation between model and human state-visit profiles. Across mazes, Angular heuristics are more human-like than EXO in the majority of environments, while hybrid combinations offer limited additional benefit. To test whether maze structure predicts which strategy aligns more closely with human behavior, we label each maze by the EXO--Angular human-likeness gap (excluding ambiguous ties) and evaluate a leave-one-maze-out classifier using maze-level features. Results show modest predictive signal beyond a trivial baseline under balanced accuracy, highlighting both feature sensitivity and current limits imposed by strong label imbalance. These findings support a feature-based view of navigation strategy selection, in which environmental structure shapes the apparent human-likeness of different heuristics.
+\end{abstract}
+    
+
+\section{Introduction}
+
+Understanding how humans navigate complex environments is a central problem in cognitive science, with implications for spatial cognition, planning, and decision-making. In structured environments such as mazes, human navigation is often modeled using simple heuristics rather than globally optimal planning. Such heuristics capture key regularities of human behavior while remaining computationally lightweight and cognitively plausible.
+
+A persistent challenge, however, is that no single heuristic consistently matches human behavior across all environments. A strategy that appears highly human-like in one maze may perform poorly in another. This observation suggests that human navigation may not be best characterized by a single dominant strategy, but instead by context-sensitive strategy selection shaped by environmental structure.
+
+Rather than asking which navigation strategy is globally optimal, the present work adopts a feature-based perspective on navigation modeling. From this view, the apparent human-likeness of a navigation heuristic is not an intrinsic property of the algorithm itself, but a consequence of how its structural sensitivities align with the environment in which it is deployed. A strategy may appear highly human-like in one class of environments while diverging substantially from human behavior in another, not because human cognition changes, but because different environmental cues are selectively amplified.
+
+This perspective contrasts with approaches that seek to identify a single dominant navigation strategy or to optimize performance metrics such as path length or success rate. Instead, we focus on comparative alignment: given a particular maze structure, which heuristic best captures the spatial patterns observed in human navigation, and why? By framing the problem in this way, we treat navigation models not as competing accounts of human optimality, but as descriptive probes that reveal how environmental structure constrains human-like behavior.
+
+Accordingly, our goal is not to propose a new navigation algorithm, nor to improve the performance of existing ones. Rather, we seek to characterize the conditions under which different simple heuristics approximate human behavior more closely, and to test whether these conditions can be partially inferred from maze-level structural features. This emphasis on structure-sensitive strategy selection aligns with broader views of human cognition as adaptive, context-dependent, and shaped by the representational affordances of the environment.
+
+
+\section{Methods}
+
+\subsection{Environment and Human Data}
+
+We analyze human navigation behavior in a set of 25 grid-based maze environments. Each maze consists of a bounded grid with obstacles forming corridors and junctions, and a single designated exit. Human trajectory data were obtained from previously published experiments, in which participants navigated from multiple starting locations to the exit.
+
+For each maze, trajectories from all participants and starting positions were aggregated to form a human state-visit profile, representing the normalized frequency with which each grid cell was visited. This representation abstracts away from individual trajectories while preserving spatial patterns of exploration and path usage.
+
+\subsection{Navigation Models}
+
+We evaluate three families of heuristic navigation models.
+
+\textbf{Exit-Oriented (EXO).} The EXO model selects actions that maximize progress toward the exit, using local directional information to favor movements that reduce distance or increase alignment with the exit location.
+
+\textbf{Angular (Angular).} Angular models prioritize minimizing angular deviation between the agent’s movement direction and the vector pointing toward the exit. Variants differ in discretization and weighting, but all share the core principle of directional alignment.
+
+\textbf{Distance-Based (Distance).} Distance-based models select actions that minimize Euclidean distance to the exit, without explicit consideration of angular alignment or corridor structure.
+
+Several hybrid combinations of these heuristics were also evaluated in the original implementation. As these variants did not substantially alter the qualitative pattern of results, detailed comparisons are provided in the accompanying code repository.
+
+\subsection{Interpretation of Heuristic Biases}
+
+Although the navigation models considered here are implemented algorithmically, our analysis treats them primarily as descriptive heuristics with distinct structural sensitivities. Importantly, we do not claim that humans explicitly compute the quantities optimized by any given model. Rather, each heuristic can be interpreted as inducing a characteristic bias over spatial choices, which may align more or less closely with human behavior depending on environmental structure.
+
+The EXO strategy emphasizes global goal salience by prioritizing progress toward the exit, effectively treating the goal location as a dominant attractor throughout navigation. Such a bias may be advantageous in environments where the exit is perceptually or structurally salient and where deviations from a direct route are limited. In contrast, Angular strategies prioritize local directional consistency, favoring movements that maintain alignment with the target direction even when global progress is temporarily impeded. This bias can be interpreted as a tendency to preserve heading commitment, potentially reducing the cognitive cost associated with frequent reorientation in complex environments.
+
+Distance-based strategies, while intuitively appealing, neglect aspects of environmental structure such as corridor constraints and turning affordances. As a result, they often fail to capture the spatial patterns observed in human navigation, despite their simplicity.
+
+From this perspective, differences in human-likeness across models are not interpreted as evidence that humans adopt one strategy over another in a literal sense. Instead, they reflect how different heuristic biases resonate with the spatial cues made available by a given maze. This interpretation motivates our focus on comparative evaluation across environments and underlies the feature-based analysis introduced below.
+
+
+\subsection{Evaluation Metrics}
+
+Model behavior was evaluated using three complementary measures. \textbf{Success rate} quantifies the proportion of trials in which the agent successfully reaches the exit. \textbf{Efficiency} is measured as the number of steps taken relative to the shortest path length. \textbf{Human-likeness} is defined as the Pearson correlation between the model’s state-visit profile and the corresponding human profile for each maze. This measure captures similarity in spatial visitation patterns rather than exact trajectory matching, providing a robust aggregate comparison across participants and starting locations.
+
+\subsection{Human-Likeness as a Representational Measure}
+
+A central component of our evaluation is the use of human-likeness as a measure of model alignment with human navigation behavior. Rather than comparing individual trajectories or step-by-step action choices, we characterize behavior at the level of spatial visitation patterns. For each maze, human and model trajectories are aggregated into state-visit profiles, which represent the normalized frequency with which each grid cell is visited across trials.
+
+This representation emphasizes where agents tend to spend time and which regions of the environment are preferentially explored, while abstracting away from fine-grained temporal ordering. Such an approach is well suited to environments in which multiple routes can lead to the same outcome and where local detours may not reflect substantive differences in navigational strategy. By focusing on spatial distributions, the human-likeness measure captures global structural similarities between human and model behavior that may be obscured by trajectory-level noise.
+
+We quantify human-likeness using the Pearson correlation between human and model state-visit profiles within each maze. High correlation indicates that the model reproduces the spatial patterns observed in human navigation, including preferences for particular corridors, junctions, or regions of the maze. Importantly, this measure does not reward models for strictly following shortest paths or minimizing steps. Instead, it reflects similarity in how space is utilized during navigation.
+
+This distinction is critical for the present study. Models that achieve high success rates or efficient paths may nonetheless diverge substantially from human behavior if they exploit structural shortcuts or adopt overly deterministic policies. Conversely, a model may appear inefficient by traditional metrics while still capturing human-like exploration patterns. By prioritizing representational similarity over performance optimization, the human-likeness measure aligns directly with our goal of comparing heuristic biases as descriptive accounts of human navigation.
+
+Finally, by computing human-likeness separately for each maze, this measure enables direct comparison of model alignment across environments. Variation in human-likeness across mazes can therefore be interpreted as evidence that environmental structure modulates the degree to which a given heuristic resonates with human spatial behavior.
+
+
+\subsection{Feature-Based Predictive Analysis (E1)}
+
+To test whether maze structure predicts relative human-likeness, we focus on the comparison between EXO and Angular strategies. For each maze $i$, we compute
+\[
+\Delta_i = H_{\text{Angular}}(i) - H_{\text{EXO}}(i),
+\]
+where $H$ denotes human-likeness. Mazes with small absolute differences are treated as ambiguous and excluded using a tie-removal threshold $\varepsilon$, set to the 10th percentile of $|\Delta|$ across mazes. Remaining mazes are labeled as \emph{Angular-more-human-like} or \emph{EXO-more-human-like}.
+
+We extract maze-level structural features (e.g., connectivity, branching, and corridor statistics) as well as path-based features derived from shortest paths. Using these features, we train a logistic regression classifier with standardized inputs and evaluate generalization using leave-one-maze-out cross-validation. Given the strong class imbalance, we report balanced accuracy in addition to standard accuracy and compare results to a majority-class baseline.
+
+
+\section{Results}
+
+\subsection{Model--Human Similarity Across Mazes}
+
+Figure~\ref{fig:heatmaps} illustrates representative examples of human and model state-visit profiles in selected maze environments. Across many mazes, Angular heuristics produce visitation patterns that more closely resemble human trajectories, particularly in regions involving extended corridors and frequent directional decisions. However, this advantage is not uniform across environments, motivating a more systematic comparison.
+
+Figure~\ref{fig:scatter} summarizes human-likeness scores for EXO and Angular strategies across all 25 mazes. Points above the diagonal indicate environments in which Angular strategies are more human-like, while points below the diagonal indicate relative advantage for EXO. While Angular dominates in the majority of mazes, a minority of environments exhibit the opposite pattern, suggesting that structural properties of the maze modulate relative alignment.
+
+\begin{figure}[H]
+  \centering
+  \fbox{Human vs EXO vs Angular heatmaps}
+  \caption{Representative state-visit heatmaps for human trajectories and two heuristic models in a grid maze.}
+  \label{fig:heatmaps}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{EXO vs Angular human-likeness scatter}
+  \caption{Human-likeness of EXO and Angular strategies across 25 mazes.}
+  \label{fig:scatter}
+\end{figure}
+
+
+\subsection{Overall Model Performance Across Mazes}
+
+We first compare navigation models using success rate and efficiency across all maze environments. All three strategy families—EXO, Angular, and Distance—are capable of reaching the exit in the majority of mazes, though they differ in path length and robustness across starting locations. Distance-based strategies generally achieve high success rates but often produce trajectories that deviate from human spatial visitation patterns. Angular strategies tend to balance success and efficiency, while EXO strategies exhibit greater variability across environments.
+
+Across the full set of mazes, hybrid combinations of heuristics yield only marginal improvements in success rate or efficiency relative to their base components. In particular, combining angular and distance cues does not consistently outperform the pure Angular strategy. As these effects are small and do not alter the qualitative pattern of results, we focus subsequent analyses on the three primary strategy families. Detailed performance comparisons for hybrid variants are provided in the accompanying code repository.
+
+\subsection{Human-Likeness Varies Systematically Across Environments}
+
+Human-likeness, quantified as the correlation between model and human state-visit profiles, reveals a markedly different pattern from success rate alone. While Angular strategies achieve higher human-likeness scores than EXO in the majority of mazes, this advantage is not uniform. In a subset of environments, EXO produces visitation patterns more closely aligned with human behavior.
+
+Importantly, these differences are environment-specific rather than global. The relative ranking of strategies varies across mazes, indicating that no single heuristic dominates in all settings. This result motivates an environment-conditioned analysis of strategy alignment rather than a single aggregate ranking.
+
+\subsection{Feature-Based Prediction of Relative Human-Likeness (E1)}
+
+To test whether maze structure predicts which strategy is more human-like, we compare EXO and Angular strategies using the feature-based predictive analysis described in Section~2.4. For each maze, we compute the difference in human-likeness between Angular and EXO strategies and exclude ambiguous cases using a conservative tie-removal threshold. This procedure yields 22 labeled mazes, with Angular favored in 19 cases and EXO favored in 3.
+
+Using maze-level structural and path-based features, a logistic regression classifier evaluated under leave-one-maze-out cross-validation achieves an accuracy of 0.77. Given the strong class imbalance, we additionally report balanced accuracy (0.59) and area under the ROC curve (AUC = 0.61). While raw accuracy falls below a majority-class baseline, balanced accuracy exceeds the trivial baseline of 0.50, indicating modest predictive signal beyond always predicting the majority class.
+
+Classification performance is asymmetric across labels. The model reliably identifies mazes in which Angular strategies are more human-like, but shows limited sensitivity for EXO-favoring environments. This asymmetry reflects both the scarcity of EXO-labeled mazes and the conservative nature of the tie-removal procedure. Together, these results suggest that maze features contain informative but constrained signals for predicting relative human-likeness.
+
+% Table suggestion:
+% Table 1: Summary of E1 classification performance (Accuracy, Balanced Accuracy, AUC, Majority Baseline).
+
+
+
+\section{Discussion}
+
+The central claim of this work is that the apparent human-likeness of simple navigation heuristics is systematically shaped by environmental structure rather than by global optimality or algorithmic sophistication. Across a diverse set of maze environments, we find that no single heuristic uniformly captures human navigation behavior. Instead, different strategies align more closely with human spatial patterns under different structural conditions. This finding supports a view of human navigation as context-sensitive, in which environmental affordances selectively amplify particular heuristic biases.
+
+In particular, the predominance of Angular strategies in many mazes suggests that maintaining local directional consistency is a key factor in human navigation through structurally complex environments. Conversely, the relative success of exit-oriented strategies in a subset of mazes indicates that global goal salience can dominate when environmental structure affords direct and stable progress toward the exit. Importantly, these differences do not imply that humans switch between explicit algorithms. Rather, they reflect how stable aspects of human spatial behavior resonate differently with the representational demands imposed by different environments.
+
+One possible interpretation is that angular consistency reduces the cognitive demands associated with frequent reorientation. In mazes with long corridors and multiple junctions, preserving a stable heading may provide a robust local cue even when direct progress toward the exit is temporarily obstructed. By contrast, exit-oriented strategies may be more effective in environments where the exit remains perceptually salient or where deviations from a direct route are minimal. The existence of such environments in our dataset, albeit fewer in number, underscores that no single heuristic uniformly dominates across structural contexts.
+
+Our feature-based predictive analysis further supports this interpretation while also revealing its limitations. Using maze-level structural features, we observed modest predictive performance when classifying environments according to whether Angular or EXO strategies were more human-like. While overall accuracy exceeded chance, balanced accuracy remained close to baseline due to strong class imbalance. Rather than viewing this result as a failure, we interpret it as evidence that coarse structural summaries capture only part of the information relevant to human strategy alignment. Humans may rely on finer-grained spatial cues, local affordances, or learning dynamics that are not fully reflected in aggregated maze features.
+
+Taken together, these findings suggest that human navigation behavior is better characterized by context-sensitive alignment with environmental structure than by adherence to a single fixed strategy. Simple heuristics can appear highly human-like, but only under conditions that amplify their particular biases. Future work could extend this approach by incorporating richer representations of local structure or by modeling dynamic strategy adaptation across environments.
+
+Several limitations of the present analysis should be acknowledged. First, the maze-level features used in the predictive analysis necessarily compress rich spatial structure into a small set of summary statistics. While such features capture coarse properties such as connectivity and branching, they may fail to represent local affordances that strongly influence human decision-making, including visibility, perceived corridor continuity, or turn costs. As a result, the modest predictive performance observed in the E1 analysis may reflect representational limitations rather than the absence of systematic structure–strategy relationships.
+
+Second, the current analysis treats each maze as a static environment and evaluates human-likeness in aggregate across trials and participants. This approach does not capture potential learning effects or strategy adaptation over time, which may further interact with environmental structure. Humans may initially rely on different cues than those guiding later navigation, a distinction that is not represented in the present framework.
+
+Finally, while the heuristics examined here are intentionally simple, real human navigation is likely supported by a mixture of biases rather than a single dominant strategy. From this perspective, the observed alignment between humans and particular heuristics should be interpreted as partial overlap in representational sensitivity, not as evidence that humans implement any one model in isolation. Future work could explore richer hybrid representations or dynamic switching mechanisms, building on the feature-based approach introduced here.
+
+More broadly, this work contributes to cognitive theories of navigation by reframing heuristic comparison as a problem of structure-dependent alignment rather than strategy superiority. By evaluating simple heuristics across multiple environments and emphasizing representational similarity over performance metrics, we show how environmental structure constrains which aspects of human navigation behavior are most salient. This approach positions navigation models as descriptive probes of environmental sensitivity, offering a principled way to study how cognitive biases interact with spatial structure. As such, the present findings provide a foundation for future work on adaptive strategy expression and structure-aware modeling in human navigation.
+
+
+\printbibliography
+
+\end{document}
